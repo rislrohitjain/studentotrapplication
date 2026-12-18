@@ -48,7 +48,7 @@ class User(Base):
     )
 
     __table_args__ = (
-        UniqueConstraint("sso_provider", "sso_subject_id", name="uq_users_sso"),
+        UniqueConstraint("sso_provider", "sso_subject_id", name="st_uq_users_sso"),
     )
 
 
@@ -87,7 +87,7 @@ class MasterDistrict(Base):
 
     state: Mapped["MasterState"] = relationship(back_populates="districts")
 
-    __table_args__ = (UniqueConstraint("state_id", "name", name="uq_district_state_name"),)
+    __table_args__ = (UniqueConstraint("state_id", "name", name="st_uq_district_state_name"),)
 
 
 class MasterStream(Base):
@@ -133,8 +133,8 @@ class MasterSubject(Base):
     course: Mapped["MasterCourse"] = relationship(back_populates="subjects")
 
     __table_args__ = (
-        CheckConstraint("subject_type IN ('THEORY', 'PRACTICAL', 'BOTH')", name="chk_subject_type"),
-        UniqueConstraint("course_id", "code", name="uq_course_subject_code"),
+        CheckConstraint("subject_type IN ('THEORY', 'PRACTICAL', 'BOTH')", name="st_chk_subject_type"),
+        UniqueConstraint("course_id", "code", name="st_uq_course_subject_code"),
     )
 
 
@@ -157,9 +157,9 @@ class FormSchedule(Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
     __table_args__ = (
-        CheckConstraint("close_date > open_date", name="chk_schedule_dates"),
-        CheckConstraint("late_fee_type IN ('FIXED', 'PER_DAY')", name="chk_late_fee_type"),
-        UniqueConstraint("course_id", "stream_id", "academic_year", name="uq_schedule_course_stream_year"),
+        CheckConstraint("close_date > open_date", name="st_chk_schedule_dates"),
+        CheckConstraint("late_fee_type IN ('FIXED', 'PER_DAY')", name="st_chk_late_fee_type"),
+        UniqueConstraint("course_id", "stream_id", "academic_year", name="st_uq_schedule_course_stream_year"),
     )
 
 
@@ -210,7 +210,7 @@ class StudentProfile(Base):
     applications: Mapped[list["Application"]] = relationship(back_populates="student", cascade="all, delete-orphan")
 
     __table_args__ = (
-        CheckConstraint("domicile_type IN ('RAJASTHAN', 'OUT_OF_RAJASTHAN')", name="chk_domicile_type"),
+        CheckConstraint("domicile_type IN ('RAJASTHAN', 'OUT_OF_RAJASTHAN')", name="st_chk_domicile_type"),
     )
 
 
@@ -254,9 +254,9 @@ class OTRDocument(Base):
     __table_args__ = (
         CheckConstraint(
             "verification_status IN ('PENDING', 'AI_VERIFIED', 'HUMAN_VERIFIED', 'REJECTED')",
-            name="chk_doc_verification_status",
+            name="st_chk_doc_verification_status",
         ),
-        UniqueConstraint("student_id", "doc_category", "sha256_checksum", name="uq_student_doc_checksum"),
+        UniqueConstraint("student_id", "doc_category", "sha256_checksum", name="st_uq_student_doc_checksum"),
     )
 
 
@@ -313,9 +313,9 @@ class Application(Base):
     __table_args__ = (
         CheckConstraint(
             "status IN ('DRAFT', 'AI_VALIDATED', 'UNDER_REVIEW', 'APPROVED', 'REJECTED')",
-            name="chk_app_status",
+            name="st_chk_app_status",
         ),
-        UniqueConstraint("student_id", "course_id", "stream_id", "academic_year", name="uq_student_course_stream_year"),
+        UniqueConstraint("student_id", "course_id", "stream_id", "academic_year", name="st_uq_student_course_stream_year"),
     )
 
 
@@ -330,7 +330,7 @@ class ApplicationSubject(Base):
 
     application: Mapped["Application"] = relationship(back_populates="subjects")
 
-    __table_args__ = (UniqueConstraint("application_id", "subject_id", name="uq_app_subject"),)
+    __table_args__ = (UniqueConstraint("application_id", "subject_id", name="st_uq_app_subject"),)
 
 
 class LLMProviderConfig(Base):
@@ -356,7 +356,7 @@ class LLMProviderConfig(Base):
     __table_args__ = (
         CheckConstraint(
             "provider IN ('GEMINI', 'OPENAI', 'HUGGINGFACE', 'OLLAMA', 'WEBLLM')",
-            name="chk_llm_provider",
+            name="st_chk_llm_provider",
         ),
     )
 
@@ -377,7 +377,7 @@ class JanAadhaarConfig(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
-    __table_args__ = (CheckConstraint("mode IN ('LIVE_API', 'MOCK_DATA')", name="chk_jan_aadhaar_mode"),)
+    __table_args__ = (CheckConstraint("mode IN ('LIVE_API', 'MOCK_DATA')", name="st_chk_jan_aadhaar_mode"),)
 
 
 class RedisCacheConfig(Base):
@@ -404,7 +404,7 @@ class RedisCacheConfig(Base):
     )
 
     __table_args__ = (
-        CheckConstraint("mode IN ('AUTO_FALLBACK', 'LIVE_REDIS', 'FAKE_REDIS')", name="chk_redis_cache_mode"),
+        CheckConstraint("mode IN ('AUTO_FALLBACK', 'LIVE_REDIS', 'FAKE_REDIS')", name="st_chk_redis_cache_mode"),
     )
 
 
@@ -453,7 +453,7 @@ class PortalBrandingConfig(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
-    __table_args__ = (CheckConstraint("portal_mode IN ('DEMO', 'REAL')", name="chk_portal_mode"),)
+    __table_args__ = (CheckConstraint("portal_mode IN ('DEMO', 'REAL')", name="st_chk_portal_mode"),)
 
 
 class DemoAccountEntry(Base):
@@ -538,7 +538,7 @@ class PortalNotification(Base):
     __table_args__ = (
         CheckConstraint(
             "category IN ('ADMISSION', 'EXAM', 'FEE_POLICY', 'URGENT', 'GENERAL')",
-            name="chk_notification_category",
+            name="st_chk_notification_category",
         ),
     )
 
@@ -582,7 +582,7 @@ class RolePermission(Base):
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
-    __table_args__ = (UniqueConstraint("role_code", "permission_code", name="uq_role_permission"),)
+    __table_args__ = (UniqueConstraint("role_code", "permission_code", name="st_uq_role_permission"),)
 
 
 class VectorKnowledgeChunk(Base):
@@ -623,7 +623,7 @@ class AIFlowConfig(Base):
     __table_args__ = (
         CheckConstraint(
             "engine_type IN ('OLLAMA', 'WEBLLM', 'WEBGPU_ONNX', 'LOCAL_RULES_ONLY')",
-            name="chk_ai_flow_engine_type",
+            name="st_chk_ai_flow_engine_type",
         ),
     )
 
