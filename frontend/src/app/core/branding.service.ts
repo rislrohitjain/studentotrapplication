@@ -29,9 +29,9 @@ export class BrandingService {
   private title = inject(Title);
 
   readonly branding = signal<PortalBranding>({
-    portal_name: 'Student OTR & Admission Portal',
+    portal_name: "Jain's Student OTR & Admission Portal",
     portal_subtitle: 'Easy 10th & 12th Form Portal | AI Forward Software Engineer - Rohit Jain',
-    apply_ai_button_label: 'Apply with AI',
+    apply_ai_button_label: 'Apply with Sathi',
     logo_url: 'portal-logo.svg',
     favicon_url: 'favicon.svg',
     portal_mode: 'DEMO',
@@ -70,6 +70,15 @@ export class BrandingService {
       linkEl = this.doc.createElement('link');
       linkEl.rel = 'icon';
       this.doc.head.appendChild(linkEl);
+    }
+    if (favUrl.startsWith('data:image/svg+xml') || favUrl.toLowerCase().endsWith('.svg')) {
+      linkEl.type = 'image/svg+xml';
+    } else if (favUrl.startsWith('data:image/png') || favUrl.toLowerCase().endsWith('.png')) {
+      linkEl.type = 'image/png';
+    } else if (favUrl.startsWith('data:image/x-icon') || favUrl.toLowerCase().endsWith('.ico')) {
+      linkEl.type = 'image/x-icon';
+    } else {
+      linkEl.removeAttribute('type');
     }
     linkEl.href = favUrl;
   }

@@ -443,7 +443,7 @@ def try_direct_friendly_student_reply(
         return {
             "intent": "GREETING",
             "answer": (
-                f"Namaste {first_name}! I am your **Student Admission Assistant**.\n\n"
+                f"Namaste {first_name}! I am **Sathi**, your **Student Admission AI Assistant**.\n\n"
                 f"{status_line}\n\n"
                 "You can ask me in simple words:\n"
                 "- **\"Show my profile & OTR details\"**\n"
@@ -619,7 +619,7 @@ def try_direct_friendly_student_reply(
                 return "Photo ID + previous qualification proof"
             return "; ".join(f"{it['doc_label']} ({it['eligibility_rule_text']})" for it in items)
 
-        lines = [f"Namaste **{p['full_name'] if p else first_name}**! Let me guide you step-by-step like your personal admission counselor:\n"]
+        lines = [f"Namaste **{p['full_name'] if p else first_name}**! I am **Sathi**—let me guide you step-by-step like your personal admission counselor:\n"]
 
         if any(k in q for k in ("10th pass", "passed 10th", "after 10th", "11th passed", "12th fail")):
             lines.append("Since you have **passed Class 10th** (or completed 11th / looking to complete 12th), here are your **best next paths right now**:\n")
@@ -1313,7 +1313,7 @@ async def run_apply_with_ai_assist(
         answer_parts = []
         if not clean_q or q_low in ("__init__", "start", "init"):
             answer_parts.append(
-                f"Namaste **{prof.full_name}** (`{prof.otr_number}` · Age **{age} yrs**)! I've loaded your saved OTR profile and **{docs_count} reusable document(s)** (no re-upload needed)."
+                f"Namaste **{prof.full_name}** (`{prof.otr_number}` · Age **{age} yrs**)! I'm **Sathi** and I've loaded your saved OTR profile and **{docs_count} reusable document(s)** (no re-upload needed)."
             )
             if resume_note:
                 answer_parts.append(resume_note)

@@ -530,12 +530,14 @@ async def seed_database(db: AsyncSession) -> None:
         db.add(
             PortalBrandingConfig(
                 id=1,
-                portal_name="Student OTR & Admission Portal",
+                portal_name="Jain's Student OTR & Admission Portal",
                 portal_subtitle="Easy 10th & 12th Form Portal | AI Forward Software Engineer - Rohit Jain",
+                apply_ai_button_label="Apply with Sathi",
                 logo_url="portal-logo.svg",
                 favicon_url="favicon.svg",
                 portal_mode="DEMO",
                 show_demo_accounts=True,
+                demo_debug_enabled=True,
             )
         )
         await db.flush()

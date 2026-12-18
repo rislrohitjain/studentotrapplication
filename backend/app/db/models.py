@@ -430,12 +430,12 @@ class PortalBrandingConfig(Base):
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
     portal_name: Mapped[str] = mapped_column(
-        String(160), default="Student OTR & Course Admission Portal", nullable=False
+        String(160), default="Jain's Student OTR & Admission Portal", nullable=False
     )
     portal_subtitle: Mapped[str] = mapped_column(
-        String(220), default="Simple 10th & 12th Student Registration Portal | AI Forward Software Engineer - Rohit Jain", nullable=False
+        String(220), default="Easy 10th & 12th Form Portal | AI Forward Software Engineer - Rohit Jain", nullable=False
     )
-    apply_ai_button_label: Mapped[str] = mapped_column(String(80), default="Apply with AI", nullable=False)
+    apply_ai_button_label: Mapped[str] = mapped_column(String(80), default="Apply with Sathi", nullable=False)
     logo_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     favicon_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     portal_mode: Mapped[str] = mapped_column(String(16), default="DEMO", nullable=False)

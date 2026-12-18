@@ -78,7 +78,8 @@ async def create_presigned_upload(
     storage_key = build_storage_key(current_user["sub"], body.category, body.filename)
     sig, expires = sign_storage_key(storage_key, expires_in=600)
     upload_url = f"/api/v1/storage/blob?key={storage_key}&sig={sig}&expires={expires}"
-    get_sig, get_expires = sign_storage_key(storage_key, expires_in=1800)
+    dl_ttl = 10 * 365 * 86400 if body.category.upper().startswith("BRAND_") else 1800
+    get_sig, get_expires = sign_storage_key(storage_key, expires_in=dl_ttl)
     download_url = f"/api/v1/storage/blob?key={storage_key}&sig={get_sig}&expires={get_expires}"
     return {
         "storage_key": storage_key,

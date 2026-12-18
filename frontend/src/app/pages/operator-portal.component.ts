@@ -5,6 +5,7 @@ import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
 import { ActionIconComponent } from '../core/action-icon.component';
 import { ApiService } from '../core/api.service';
 import { AuthService } from '../core/auth.service';
+import { BrandingService } from '../core/branding.service';
 import { MastersBootstrap } from '../core/models';
 import { PaginationBarComponent } from '../core/pagination-bar.component';
 import { SkeletonLoaderComponent } from '../core/skeleton-loader.component';
@@ -20,9 +21,17 @@ import { ToastService } from '../core/toast.service';
       <!-- Top Filter Bar -->
       <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
         <div class="flex flex-wrap justify-between items-center gap-3">
-          <div>
-            <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Operator Verification Desk</span>
-            <h2 class="text-xl font-bold text-slate-900">Student Application Listing &amp; Enrollment Issuance</h2>
+          <div class="flex items-center gap-3">
+            <img
+              [src]="brandingSvc.branding().logo_url || 'portal-logo.svg'"
+              alt="Portal Logo"
+              class="h-11 w-11 rounded-xl bg-slate-50 p-1 object-contain border border-amber-300 shrink-0"
+            />
+            <div>
+              <span class="text-xs font-bold uppercase tracking-wider text-amber-600">Operator Verification Desk · {{ brandingSvc.branding().portal_name }}</span>
+              <h2 class="text-xl font-bold text-slate-900">Student Application Listing &amp; Enrollment Issuance</h2>
+              <p class="text-[11px] text-slate-500">{{ brandingSvc.branding().portal_subtitle }}</p>
+            </div>
           </div>
           <div class="flex gap-2 text-xs">
             <button
@@ -110,7 +119,7 @@ import { ToastService } from '../core/toast.service';
                     <td class="p-2.5">
                       <div class="font-bold text-slate-900">{{ item.full_name }}</div>
                       <div class="font-mono text-[11px] text-slate-500">{{ item.application_no }} | {{ item.otr_number }}</div>
-                      <span class="inline-flex mt-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[9px]">{{ item.submission_mode === 'AI' ? 'APPLY WITH AI' : 'APPLY SELF' }}</span>
+                      <span class="inline-flex mt-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[9px]">{{ item.submission_mode === 'AI' ? (brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi') : 'APPLY SELF' }}</span>
                     </td>
                     <td class="p-2.5">{{ item.course_code }} ({{ item.stream_code }})</td>
                     <td class="p-2.5">{{ item.domicile_type }}</td>
@@ -161,7 +170,7 @@ import { ToastService } from '../core/toast.service';
                 <h3 class="font-bold text-slate-900">{{ d.profile.full_name }}</h3>
                 <div class="text-xs text-slate-500">{{ d.profile.otr_number }} | {{ d.profile.gender }}</div>
                 <div class="text-xs font-mono text-indigo-700">{{ d.application.application_no }}</div>
-                <div class="text-[11px] font-bold text-slate-600">{{ d.application.submission_mode === 'AI' ? 'Apply with AI' : 'Apply self' }}</div>
+                <div class="text-[11px] font-bold text-slate-600">{{ d.application.submission_mode === 'AI' ? (brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi') : 'Apply self' }}</div>
               </div>
             </div>
 
@@ -346,6 +355,7 @@ export class OperatorPortalComponent implements OnInit {
   private api = inject(ApiService);
   private sanitizer = inject(DomSanitizer);
   protected auth = inject(AuthService);
+  protected brandingSvc = inject(BrandingService);
   private toast = inject(ToastService);
 
   constructor() {

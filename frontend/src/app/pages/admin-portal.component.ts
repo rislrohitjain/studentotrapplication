@@ -19,9 +19,17 @@ type TrashFilter = 'active' | 'deleted' | 'all';
   template: `
     <div class="space-y-4">
       <div class="bg-white rounded-2xl border border-slate-200 px-5 py-4 shadow-sm flex flex-wrap justify-between items-center gap-3">
-        <div>
-          <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Admin Command Center (Full CRUD + Soft Delete)</span>
-          <h2 class="text-lg sm:text-xl font-bold text-slate-900">Branding, Users, Roles, AI Engines, Knowledge &amp; Rules, Flow Inspector, Masters &amp; Dates</h2>
+        <div class="flex items-center gap-3">
+          <img
+            [src]="brandingSvc.branding().logo_url || 'portal-logo.svg'"
+            alt="Portal Logo"
+            class="h-11 w-11 rounded-xl bg-slate-50 p-1 object-contain border border-rose-200 shrink-0"
+          />
+          <div>
+            <span class="text-xs font-bold uppercase tracking-wider text-rose-600">Admin Command Center · {{ brandingSvc.branding().portal_name }}</span>
+            <h2 class="text-lg sm:text-xl font-bold text-slate-900">Branding, Users, Roles, AI Engines, Knowledge &amp; Rules, Flow Inspector, Masters &amp; Dates</h2>
+            <p class="text-[11px] text-slate-500">{{ brandingSvc.branding().portal_subtitle }}</p>
+          </div>
         </div>
       </div>
 
@@ -881,7 +889,7 @@ type TrashFilter = 'active' | 'deleted' | 'all';
                       <td class="p-2.5">
                         <div class="font-mono font-bold text-indigo-700">{{ a.application_no }}</div>
                         <div class="text-[11px] text-slate-500">AY {{ a.academic_year }}</div>
-                        <span class="inline-flex mt-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[9px]">{{ a.submission_mode === 'AI' ? 'APPLY WITH AI' : 'APPLY SELF' }}</span>
+                        <span class="inline-flex mt-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-bold text-[9px]">{{ a.submission_mode === 'AI' ? (brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi') : 'APPLY SELF' }}</span>
                       </td>
                       <td class="p-2.5">
                         <div class="font-semibold text-slate-900">{{ a.course_code }} — {{ a.course_name }}</div>
@@ -970,7 +978,7 @@ type TrashFilter = 'active' | 'deleted' | 'all';
                 <div>
                   <span class="text-[11px] font-bold uppercase text-indigo-600">Application Inspection</span>
                   <h4 class="font-bold text-slate-900 text-base">{{ detail.application.application_no }} — {{ detail.profile.full_name }} ({{ detail.profile.otr_number }})</h4>
-                  <p class="text-xs text-slate-500">{{ detail.application.course.code }} · Stream {{ detail.application.stream.code }} · {{ detail.application.submission_mode === 'AI' ? 'Apply with AI' : 'Apply self' }} · Enrollment: {{ detail.application.enrollment_no || 'Pending' }}</p>
+                  <p class="text-xs text-slate-500">{{ detail.application.course.code }} · Stream {{ detail.application.stream.code }} · {{ detail.application.submission_mode === 'AI' ? (brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi') : 'Apply self' }} · Enrollment: {{ detail.application.enrollment_no || 'Pending' }}</p>
                 </div>
                 <button type="button" (click)="selectedAdminApp.set(null)" class="px-3 py-1 rounded-lg border text-xs font-bold cursor-pointer">Close Inspector</button>
               </div>
@@ -3099,7 +3107,7 @@ type TrashFilter = 'active' | 'deleted' | 'all';
 export class AdminPortalComponent implements OnInit {
   private route = inject(ActivatedRoute);
   private api = inject(ApiService);
-  private brandingSvc = inject(BrandingService);
+  protected brandingSvc = inject(BrandingService);
   private toast = inject(ToastService);
 
   constructor() {
@@ -3143,9 +3151,9 @@ export class AdminPortalComponent implements OnInit {
   brandAssetUploading = signal<'logo' | 'favicon' | null>(null);
 
   brandingForm: any = {
-    portal_name: '',
-    portal_subtitle: '',
-    apply_ai_button_label: 'Apply with AI',
+    portal_name: "Jain's Student OTR & Admission Portal",
+    portal_subtitle: 'Easy 10th & 12th Form Portal | AI Forward Software Engineer - Rohit Jain',
+    apply_ai_button_label: 'Apply with Sathi',
     logo_url: 'portal-logo.svg',
     favicon_url: 'favicon.svg',
     portal_mode: 'DEMO',
@@ -3841,17 +3849,33 @@ export class AdminPortalComponent implements OnInit {
   exportOtrCsv(): void { exportRowsToCsv('student_otrs.csv', this.filteredOtrs(), ['otr_number', 'full_name', 'domicile_type', 'is_kyc_verified', 'is_deleted']); }
 
   // Branding
+  private readFileAsDataUrl(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.onerror = () => reject(new Error('Could not read selected file.'));
+      reader.readAsDataURL(file);
+    });
+  }
   async uploadBrandAsset(event: Event, kind: 'logo' | 'favicon'): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
     this.brandAssetUploading.set(kind);
     try {
-      const presign = await this.api.presignUpload(`BRAND_${kind.toUpperCase()}`, file.name, file.type || 'image/png');
+      let assetUrl = '';
+      if (file.size <= 512 * 1024) {
+        // Persist small brand images as Data URLs so logos/favicons survive serverless cold starts & URL expiry
+        assetUrl = await this.readFileAsDataUrl(file);
+      }
+      const presign = await this.api.presignUpload(`BRAND_${kind.toUpperCase()}`, file.name, file.type || 'image/png', file.size);
       await this.api.uploadToPresignedUrl(presign.upload_url, file);
-      if (kind === 'logo') this.brandingForm.logo_url = presign.download_url;
-      else this.brandingForm.favicon_url = presign.download_url;
-      this.banner.set(`Uploaded ${kind}: ${file.name}. Click Save to apply.`);
+      if (!assetUrl) {
+        assetUrl = presign.download_url;
+      }
+      if (kind === 'logo') this.brandingForm.logo_url = assetUrl;
+      else this.brandingForm.favicon_url = assetUrl;
+      this.banner.set(`Uploaded ${kind}: ${file.name}. Click Save Logo, Favicon & Mode to publish everywhere.`);
     } catch (err: any) {
       this.banner.set(err?.error?.detail || `Could not upload the ${kind}. Please try again.`);
     } finally {
@@ -3860,23 +3884,31 @@ export class AdminPortalComponent implements OnInit {
     }
   }
   async saveBranding(): Promise<void> {
-    const res = await this.api.updateAdminBranding(this.brandingForm);
-    await this.brandingSvc.loadBranding();
-    this.banner.set(res.message);
+    try {
+      const res = await this.api.updateAdminBranding(this.brandingForm);
+      await this.brandingSvc.loadBranding();
+      this.banner.set(res.message || 'Portal logo, favicon & mode updated everywhere');
+    } catch (err: any) {
+      this.banner.set(err?.error?.detail || 'Failed to save branding changes.');
+    }
   }
   async toggleDemoDebugMaster(enabled: boolean): Promise<void> {
-    this.brandingForm.demo_debug_enabled = enabled;
-    if (enabled && this.brandingForm.portal_mode !== 'DEMO') {
-      this.brandingForm.portal_mode = 'DEMO';
-      this.brandingForm.show_demo_accounts = true;
+    try {
+      this.brandingForm.demo_debug_enabled = enabled;
+      if (enabled && this.brandingForm.portal_mode !== 'DEMO') {
+        this.brandingForm.portal_mode = 'DEMO';
+        this.brandingForm.show_demo_accounts = true;
+      }
+      const res = await this.api.updateAdminDemoDebugMode({
+        demo_debug_enabled: enabled,
+        demo_debug_note: this.brandingForm.demo_debug_note,
+        portal_mode: this.brandingForm.portal_mode,
+      });
+      await this.brandingSvc.loadBranding();
+      this.banner.set(res.message);
+    } catch (err: any) {
+      this.banner.set(err?.error?.detail || 'Failed to toggle Debug Mode.');
     }
-    const res = await this.api.updateAdminDemoDebugMode({
-      demo_debug_enabled: enabled,
-      demo_debug_note: this.brandingForm.demo_debug_note,
-      portal_mode: this.brandingForm.portal_mode,
-    });
-    await this.brandingSvc.loadBranding();
-    this.banner.set(res.message);
   }
   async saveAiPhotoPolicy(): Promise<void> {
     const res = await this.api.updateAiPhotoPolicy(this.aiPhotoPolicyForm);

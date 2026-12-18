@@ -2645,7 +2645,7 @@ async def restore_seo(seo_id: int, admin_user: dict = Depends(require_permission
 class BrandingUpdate(BaseModel):
     portal_name: str
     portal_subtitle: str
-    apply_ai_button_label: str = Field(default="Apply with AI", max_length=80)
+    apply_ai_button_label: str = Field(default="Apply with Sathi", max_length=80)
     logo_url: str | None = None
     favicon_url: str | None = None
     portal_mode: str = "DEMO"
@@ -2733,9 +2733,9 @@ async def get_admin_branding(_: dict = Depends(require_permission("admin:brandin
     )
     if not cfg:
         return {
-            "portal_name": "Student OTR & Admission Portal",
+            "portal_name": "Jain's Student OTR & Admission Portal",
             "portal_subtitle": "Easy 10th & 12th Form Portal | AI Forward Software Engineer - Rohit Jain",
-            "apply_ai_button_label": "Apply with AI",
+            "apply_ai_button_label": "Apply with Sathi",
             "logo_url": "portal-logo.svg",
             "favicon_url": "favicon.svg",
             "portal_mode": "DEMO",
@@ -2776,7 +2776,7 @@ async def update_admin_branding(body: BrandingUpdate, admin_user: dict = Depends
         db.add(cfg)
     cfg.portal_name = body.portal_name.strip()
     cfg.portal_subtitle = body.portal_subtitle.strip()
-    cfg.apply_ai_button_label = body.apply_ai_button_label.strip() or "Apply with AI"
+    cfg.apply_ai_button_label = body.apply_ai_button_label.strip() or "Apply with Sathi"
     cfg.logo_url = body.logo_url
     cfg.favicon_url = body.favicon_url
     cfg.portal_mode = mode
@@ -2869,9 +2869,9 @@ async def reset_admin_branding(admin_user: dict = Depends(require_permission("ad
     if not cfg:
         cfg = PortalBrandingConfig(id=1)
         db.add(cfg)
-    cfg.portal_name = "Student OTR & Admission Portal"
+    cfg.portal_name = "Jain's Student OTR & Admission Portal"
     cfg.portal_subtitle = "Easy 10th & 12th Form Portal | AI Forward Software Engineer - Rohit Jain"
-    cfg.apply_ai_button_label = "Apply with AI"
+    cfg.apply_ai_button_label = "Apply with Sathi"
     cfg.logo_url = "portal-logo.svg"
     cfg.favicon_url = "favicon.svg"
     cfg.portal_mode = "DEMO"

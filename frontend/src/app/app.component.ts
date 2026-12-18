@@ -155,7 +155,7 @@ import { ToastService } from './core/toast.service';
                     class="flex items-center gap-2.5 px-3 py-2 rounded-xl transition"
                   >
                     <svg class="w-4 h-4 text-red-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L15 8.5L22 9.5L17 14L18.5 21L12 17.5L5.5 21L7 14L2 9.5L9 8.5Z"/></svg>
-                    <span class="leading-snug">{{ brandingSvc.branding().apply_ai_button_label || 'Apply with AI' }}</span>
+                    <span class="leading-snug">{{ brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi' }}</span>
                   </a>
                 }
                 @if (auth.hasPermission('rag:query')) {
@@ -166,7 +166,7 @@ import { ToastService } from './core/toast.service';
                     class="flex items-center gap-2.5 px-3 py-2 rounded-xl transition"
                   >
                     <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v2a4 4 0 0 1-8 0V6a4 4 0 0 1 4-4z"/><path d="M6 10v2a6 6 0 0 0 12 0v-2"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
-                    <span class="leading-snug">Smart Help Assistant</span>
+                    <span class="leading-snug">Sathi · Smart Help Assistant</span>
                   </a>
                 }
               }
@@ -256,7 +256,7 @@ import { ToastService } from './core/toast.service';
           FOR LEARNING PURPOSES ONLY — Created &amp; Owned by AI Forward Software Engineer - Rohit Jain
         </div>
         <div class="max-w-[1520px] mx-auto px-4 py-1.5 flex flex-wrap justify-between items-center text-[11px] gap-2">
-          <span>AI Forward Software Engineer - Rohit Jain | Simple 10th &amp; 12th Student OTR &amp; Admission Portal</span>
+          <span>{{ brandingSvc.branding().portal_name }} — {{ brandingSvc.branding().portal_subtitle }}</span>
           <div class="flex flex-wrap items-center gap-3">
             <a
               href="https://rohitjain-resume.vercel.app/"

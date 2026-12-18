@@ -83,22 +83,29 @@ type AdmissionFlowStep = {
     <div class="space-y-6">
       <!-- Friendly Welcome & OTR Status Header -->
       <div class="bg-white rounded-2xl border-2 border-indigo-100 p-5 shadow-sm flex flex-wrap justify-between items-center gap-4">
-        <div>
-          <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">
-            Easy Student Form (10th &amp; 12th Admission)
+        <div class="flex items-center gap-3.5">
+          <img
+            [src]="brandingSvc.branding().logo_url || 'portal-logo.svg'"
+            alt="Portal Logo"
+            class="h-12 w-12 rounded-xl bg-slate-50 p-1 object-contain border border-indigo-200 shrink-0"
+          />
+          <div>
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-600">
+              {{ brandingSvc.branding().portal_name }} · {{ brandingSvc.branding().portal_subtitle }}
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
+              Your Registration ID (OTR):
+              <span class="text-indigo-700 font-mono">{{ otrNumber() || 'Not Saved Yet' }}</span>
+            </h2>
+            <p class="text-xs sm:text-sm text-slate-600 mt-1">
+              Follow the simple steps below from 1 to 6. You can edit any auto-filled box before submitting.
+            </p>
           </div>
-          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-0.5">
-            Your Registration ID (OTR):
-            <span class="text-indigo-700 font-mono">{{ otrNumber() || 'Not Saved Yet' }}</span>
-          </h2>
-          <p class="text-xs sm:text-sm text-slate-600 mt-1">
-            Follow the simple steps below from 1 to 6. You can edit any auto-filled box before submitting.
-          </p>
         </div>
 
         @if (returnToApplyAiAfterOtr()) {
           <div class="p-4 rounded-xl border-2 border-indigo-200 bg-indigo-50 text-sm text-indigo-950">
-            <strong>AI application setup:</strong> Complete and save your OTR profile here. You will return to Apply with AI to choose a course and stream.
+            <strong>AI application setup:</strong> Complete and save your OTR profile here. You will return to {{ brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi' }} to choose a course and stream.
           </div>
         }
 
@@ -117,7 +124,7 @@ type AdmissionFlowStep = {
             (click)="goToSection('apply-ai')"
             class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold cursor-pointer"
           >
-            {{ brandingSvc.branding().apply_ai_button_label || 'Apply with AI' }}
+            {{ brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi' }}
           </button>
           <button
             type="button"
@@ -132,7 +139,7 @@ type AdmissionFlowStep = {
       @if (activeSection() === 'apply-ai' && !otrNumber()) {
         <section class="rounded-2xl border-2 border-indigo-300 bg-indigo-50/70 p-5 shadow-sm space-y-3">
           <div>
-            <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">Apply with AI · Step 1: OTR Registration</div>
+            <div class="text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">{{ brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi' }} · Step 1: OTR Registration</div>
             <h3 class="mt-1 text-lg font-extrabold text-slate-900">Fill your OTR profile here, then continue your application</h3>
             <p class="mt-1 text-sm text-slate-700">
               Choose your domicile for Jan Aadhaar or identity-document assistance, then review and complete the editable OTR form below. Your saved profile will unlock the AI course-application workspace.
@@ -214,7 +221,7 @@ type AdmissionFlowStep = {
                 Please fill your OTR first to continue applications.
               </h3>
               <p class="text-xs sm:text-sm text-slate-600">
-                You cannot submit a course application until your One-Time Registration (OTR) profile is saved. Choose Apply with AI for guided OTR setup using Jan Aadhaar or identity-document assistance, then continue to your course application.
+                You cannot submit a course application until your One-Time Registration (OTR) profile is saved. Choose {{ brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi' }} for guided OTR setup using Jan Aadhaar or identity-document assistance, then continue to your course application.
               </p>
             </div>
             <div class="flex flex-wrap gap-2 shrink-0">
@@ -223,7 +230,7 @@ type AdmissionFlowStep = {
                 (click)="goToSection('apply-ai')"
                 class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-extrabold cursor-pointer shadow-sm"
               >
-                {{ brandingSvc.branding().apply_ai_button_label || 'Apply with AI' }} &rarr;
+                {{ brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi' }} &rarr;
               </button>
               <button
                 type="button"
@@ -2378,15 +2385,15 @@ type AdmissionFlowStep = {
           <!-- Chat Header -->
           <div class="px-5 py-3.5 bg-gradient-to-r from-indigo-700 to-slate-900 text-white flex flex-wrap justify-between items-center gap-3">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-full bg-amber-400 text-slate-950 font-extrabold flex items-center justify-center text-sm shadow">
-                AI
+              <div class="px-3 h-9 rounded-full bg-amber-400 text-slate-950 font-extrabold flex items-center justify-center text-xs shadow">
+                Sathi
               </div>
               <div>
                 <h3 class="text-sm sm:text-base font-extrabold leading-tight">
-                  Student Admission Chat Support (प्रवेश सहायता चैट)
+                  Sathi AI · Student Admission Assistant (साथी प्रवेश सहायता चैट)
                 </h3>
                 <p class="text-[11px] text-indigo-100">
-                  Ask in simple words about your profile, address, forms, fees, or type your DOB to check open courses.
+                  Ask Sathi in simple words about your profile, address, forms, fees, or type your DOB to check open courses.
                 </p>
               </div>
             </div>
@@ -2607,10 +2614,10 @@ type AdmissionFlowStep = {
               <div class="px-5 py-3.5 bg-gradient-to-r from-indigo-700 to-slate-900 text-white flex flex-wrap justify-between items-center gap-2">
                 <div>
                   <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">
-                    Apply with AI · OTR {{ otrNumber() }}
+                    Sathi AI · {{ brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi' }} · OTR {{ otrNumber() }}
                   </div>
                   <h3 class="text-sm sm:text-base font-extrabold">
-                    Interactive Course Application &amp; Rule Validation Chat
+                    Sathi Interactive Course Application &amp; Rule Validation Chat
                   </h3>
                 </div>
                 <div class="flex gap-2 text-xs">
@@ -3801,7 +3808,7 @@ export class StudentPortalComponent implements OnInit {
       id: 1,
       role: 'assistant',
       content:
-        'Namaste! I am your **Personal Student Counselor & Admission Assistant**.\n\nAsk me anything naturally:\n- **"I am 10th passed, what should I do next?"**\n- **"Which is the best course for me?"**\n- **"What supporting documents are required for 10th and 12th?"**\n- **"Show my profile & OTR details"** or **"Show my submitted forms & status"**',
+        'Namaste! I am **Sathi**, your **Personal Student Counselor & Admission Assistant**.\n\nAsk me anything naturally:\n- **"I am 10th passed, what should I do next?"**\n- **"Which is the best course for me?"**\n- **"What supporting documents are required for 10th and 12th?"**\n- **"Show my profile & OTR details"** or **"Show my submitted forms & status"**',
       time: 'Ready',
       quick_replies: [
         'I am 10th passed, what should I do next?',

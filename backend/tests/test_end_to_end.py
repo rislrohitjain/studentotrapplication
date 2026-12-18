@@ -385,7 +385,8 @@ async def test_admin_branding_logo_favicon_and_demo_real_users(client: AsyncClie
     pub_brand = await client.get("/api/v1/masters/branding")
     assert pub_brand.status_code == 200
     assert pub_brand.json()["portal_mode"] == "DEMO"
-    assert pub_brand.json()["apply_ai_button_label"] == "Apply with AI"
+    assert pub_brand.json()["portal_name"] == "Jain's Student OTR & Admission Portal"
+    assert pub_brand.json()["apply_ai_button_label"] == "Apply with Sathi"
 
     demo_pub = await client.get("/api/v1/auth/demo-accounts")
     assert demo_pub.status_code == 200

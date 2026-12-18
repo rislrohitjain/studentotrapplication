@@ -199,13 +199,21 @@ import { VALIDATION_PATTERNS } from '../core/validators';
           <!-- Login / Register Card -->
           <div class="bg-white rounded-2xl shadow-sm border-2 border-indigo-100 p-4 space-y-2.5 shrink-0">
             <div class="flex justify-between items-center gap-2">
-              <div>
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
-                  {{ isRegisterMode() ? 'New Student Registration' : 'Login Panel (लॉगिन करें)' }}
-                </h2>
-                <p class="text-[11px] text-slate-500">
-                  {{ isRegisterMode() ? 'Create your student account in 10 seconds' : 'Enter email & password or use SSO' }}
-                </p>
+              <div class="flex items-center gap-2.5 min-w-0">
+                <img
+                  [src]="brandingSvc.branding().logo_url || 'portal-logo.svg'"
+                  alt="Portal Logo"
+                  class="h-9 w-9 rounded-lg bg-slate-50 p-1 object-contain border border-slate-200 shrink-0"
+                />
+                <div class="min-w-0">
+                  <div class="text-[10px] font-bold text-indigo-700 truncate">{{ brandingSvc.branding().portal_name }}</div>
+                  <h2 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+                    {{ isRegisterMode() ? 'New Student Registration' : 'Login Panel (लॉगिन करें)' }}
+                  </h2>
+                  <p class="text-[11px] text-slate-500">
+                    {{ isRegisterMode() ? 'Create your student account in 10 seconds' : 'Enter email & password or use SSO' }}
+                  </p>
+                </div>
               </div>
               <button
                 type="button"
@@ -222,7 +230,7 @@ import { VALIDATION_PATTERNS } from '../core/validators';
                 (click)="continueWithAiApplication()"
                 class="w-full py-2 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 font-extrabold text-xs hover:bg-emerald-100 cursor-pointer"
               >
-                {{ brandingSvc.branding().apply_ai_button_label || 'Apply with AI' }} · Login or register to continue
+                {{ brandingSvc.branding().apply_ai_button_label || 'Apply with Sathi' }} · Login or register to continue
               </button>
             }
 

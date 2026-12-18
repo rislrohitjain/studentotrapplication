@@ -215,7 +215,7 @@ async def get_masters_bootstrap(db: AsyncSession = Depends(get_db)):
             }
             for r in doc_reqs
         ],
-        "apply_ai_button_label": branding.apply_ai_button_label if branding else "Apply with AI",
+        "apply_ai_button_label": branding.apply_ai_button_label if branding else "Apply with Sathi",
     }
 
 
@@ -258,9 +258,9 @@ async def get_public_branding(db: AsyncSession = Depends(get_db)):
     )
     if not cfg:
         return {
-            "portal_name": "Student OTR & Admission Portal",
+            "portal_name": "Jain's Student OTR & Admission Portal",
             "portal_subtitle": "Easy 10th & 12th Form Portal | AI Forward Software Engineer - Rohit Jain",
-            "apply_ai_button_label": "Apply with AI",
+            "apply_ai_button_label": "Apply with Sathi",
             "logo_url": "portal-logo.svg",
             "favicon_url": "favicon.svg",
             "portal_mode": "DEMO",
