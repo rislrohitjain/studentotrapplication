@@ -12,7 +12,8 @@ from sqlalchemy import select
 
 from app.api.v1 import admin, applications, auth, masters, operator, otr, rag, storage
 from app.core.config import get_settings
-from app.core.redis_client import close_redis, configure_redis_runtime, get_redis, is_using_fake_redis
+from app.core.redis_client import close_redis, configure_redis_runtime, get_redis, is_using_fake_redis, parse_redis_url_fields
+from app.core.security import mask_sensitive_value
 from app.db.models import RedisCacheConfig
 from app.db.seed import seed_database
 from app.db.session import AsyncSessionLocal, init_db_schema
@@ -33,6 +34,17 @@ async def lifespan(app: FastAPI):
         await seed_database(db)
         redis_cfg = (await db.execute(select(RedisCacheConfig).where(RedisCacheConfig.id == 1))).scalar_one_or_none()
         if redis_cfg is not None:
+            env_redis = parse_redis_url_fields(settings.REDIS_URL or settings.KV_URL)
+            if redis_cfg.host in ("127.0.0.1", "localhost") and env_redis["host"] not in ("127.0.0.1", "localhost"):
+                # Auto-sync freshly attached cloud Redis (e.g. Upstash via Vercel Marketplace) over default localhost row
+                redis_cfg.host = env_redis["host"]
+                redis_cfg.port = env_redis["port"]
+                redis_cfg.db_index = env_redis["db_index"]
+                redis_cfg.username = env_redis["username"] or None
+                redis_cfg.password_value = env_redis["password"]
+                redis_cfg.password_masked = mask_sensitive_value(env_redis["password"], keep_last=2) if env_redis["password"] else ""
+                redis_cfg.use_tls = env_redis["use_tls"]
+                await db.commit()
             configure_redis_runtime(
                 {
                     "mode": redis_cfg.mode,

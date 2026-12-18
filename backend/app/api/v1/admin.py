@@ -21,6 +21,7 @@ from app.core.redis_client import (
     get_redis_runtime_status,
     inspect_redis_keys,
     is_using_fake_redis,
+    parse_redis_url_fields,
     reload_redis_connections,
     test_redis_connection,
 )
@@ -925,14 +926,15 @@ async def reset_redis_config(
     db: AsyncSession = Depends(get_db),
 ):
     cfg = await _get_or_create_redis_cfg(db)
+    env_redis = parse_redis_url_fields(get_settings().REDIS_URL or get_settings().KV_URL)
     cfg.mode = "AUTO_FALLBACK"
-    cfg.host = "127.0.0.1"
-    cfg.port = 6379
-    cfg.db_index = 0
-    cfg.username = None
-    cfg.password_value = ""
-    cfg.password_masked = ""
-    cfg.use_tls = False
+    cfg.host = env_redis["host"]
+    cfg.port = env_redis["port"]
+    cfg.db_index = env_redis["db_index"]
+    cfg.username = env_redis["username"] or None
+    cfg.password_value = env_redis["password"]
+    cfg.password_masked = mask_sensitive_value(env_redis["password"], keep_last=2) if env_redis["password"] else ""
+    cfg.use_tls = env_redis["use_tls"]
     cfg.key_prefix = "otr:"
     cfg.default_ttl_seconds = 3600
     cfg.session_ttl_seconds = 604800
@@ -957,7 +959,7 @@ async def reset_redis_config(
     _apply_redis_runtime_from_row(cfg)
     await reload_redis_connections()
     return {
-        "message": "Redis settings reset to default (127.0.0.1:6379/0 AUTO_FALLBACK)",
+        "message": f"Redis settings reset to default ({cfg.host}:{cfg.port}/{cfg.db_index} AUTO_FALLBACK)",
         "config": _serialize_redis_config(cfg),
         "runtime": await get_redis_runtime_status(),
     }

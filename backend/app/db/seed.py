@@ -465,26 +465,21 @@ async def seed_database(db: AsyncSession) -> None:
 
     # 7B. Redis Cache System Settings (Admin Configurable Host/Port/DB/TTL)
     if not (await db.execute(select(RedisCacheConfig).limit(1))).scalar_one_or_none():
-        from urllib.parse import urlparse
+        from app.core.redis_client import parse_redis_url_fields
+        from app.core.security import mask_sensitive_value
 
-        parsed_redis = urlparse(settings.REDIS_URL or "redis://127.0.0.1:6379/0")
-        redis_host = parsed_redis.hostname or "127.0.0.1"
-        redis_port = int(parsed_redis.port or 6379)
-        try:
-            redis_db = int((parsed_redis.path or "/0").lstrip("/") or "0")
-        except ValueError:
-            redis_db = 0
+        parsed_redis = parse_redis_url_fields(settings.REDIS_URL or settings.KV_URL or "redis://127.0.0.1:6379/0")
         db.add(
             RedisCacheConfig(
                 id=1,
                 mode="AUTO_FALLBACK",
-                host=redis_host,
-                port=redis_port,
-                db_index=max(0, min(15, redis_db)),
-                username=parsed_redis.username or "",
-                password_value=parsed_redis.password or "",
-                password_masked=("****" if parsed_redis.password else ""),
-                use_tls=(parsed_redis.scheme == "rediss"),
+                host=parsed_redis["host"],
+                port=parsed_redis["port"],
+                db_index=parsed_redis["db_index"],
+                username=parsed_redis["username"],
+                password_value=parsed_redis["password"],
+                password_masked=(mask_sensitive_value(parsed_redis["password"], keep_last=2) if parsed_redis["password"] else ""),
+                use_tls=parsed_redis["use_tls"],
                 key_prefix="otr:",
                 default_ttl_seconds=3600,
                 session_ttl_seconds=604800,

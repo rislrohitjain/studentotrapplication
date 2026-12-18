@@ -70,6 +70,21 @@ def test_all_tables_use_st_prefix() -> None:
     assert all(name.startswith("st_") for name in table_names), [n for n in table_names if not n.startswith("st_")]
 
 
+def test_upstash_kv_url_and_tls_normalization() -> None:
+    from app.core.redis_client import parse_redis_url_fields
+
+    s_kv = Settings(_env_file=None, KV_URL="redis://default:upstash_tok@eu1-demo.upstash.io:6379")
+    assert s_kv.REDIS_URL == "rediss://default:upstash_tok@eu1-demo.upstash.io:6379"
+
+    parsed = parse_redis_url_fields(s_kv.REDIS_URL)
+    assert parsed["host"] == "eu1-demo.upstash.io"
+    assert parsed["port"] == 6379
+    assert parsed["db_index"] == 0
+    assert parsed["username"] == "default"
+    assert parsed["password"] == "upstash_tok"
+    assert parsed["use_tls"] is True
+
+
 def test_huggingface_enabled_flag() -> None:
     s_off = Settings(_env_file=None, HUGGINGFACE_API_KEY="", ALLOW_HUGGINGFACE_CLOUD=False)
     assert s_off.huggingface_enabled is False

@@ -21,22 +21,36 @@ _last_error: str | None = None
 _runtime_config: dict[str, Any] = {}
 
 
-def _default_runtime_config() -> dict[str, Any]:
-    """Build baseline Redis runtime settings derived from application configuration."""
-    settings = get_settings()
-    parsed = urlparse(settings.REDIS_URL or "redis://127.0.0.1:6379/0")
+def parse_redis_url_fields(raw_url: str | None) -> dict[str, Any]:
+    """Parse a redis:// or rediss:// URI (including Upstash / Vercel KV_URL) into structured fields."""
+    parsed = urlparse((raw_url or "").strip() or "redis://127.0.0.1:6379/0")
     try:
         db_idx = int((parsed.path or "/0").lstrip("/") or "0")
     except ValueError:
         db_idx = 0
+    host = parsed.hostname or "127.0.0.1"
     return {
-        "mode": "AUTO_FALLBACK",
-        "host": parsed.hostname or "127.0.0.1",
+        "host": host,
         "port": int(parsed.port or 6379),
         "db_index": max(0, min(15, db_idx)),
         "username": parsed.username or "",
         "password": parsed.password or "",
-        "use_tls": parsed.scheme == "rediss",
+        "use_tls": parsed.scheme == "rediss" or "upstash.io" in host.lower(),
+    }
+
+
+def _default_runtime_config() -> dict[str, Any]:
+    """Build baseline Redis runtime settings derived from application configuration."""
+    settings = get_settings()
+    parsed = parse_redis_url_fields(settings.REDIS_URL or settings.KV_URL or "redis://127.0.0.1:6379/0")
+    return {
+        "mode": "AUTO_FALLBACK",
+        "host": parsed["host"],
+        "port": parsed["port"],
+        "db_index": parsed["db_index"],
+        "username": parsed["username"],
+        "password": parsed["password"],
+        "use_tls": parsed["use_tls"],
         "key_prefix": "otr:",
         "default_ttl_seconds": 3600,
         "session_ttl_seconds": 604800,

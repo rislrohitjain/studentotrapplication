@@ -60,6 +60,8 @@ class Settings(BaseSettings):
     NEON_DATABASE_URL: str = ""
     DB_SSL_REQUIRED: bool = False
     REDIS_URL: str = "redis://127.0.0.1:6379/0"
+    KV_URL: str = ""
+    UPSTASH_REDIS_URL: str = ""
 
     JWT_SECRET_KEY: str = "dev-local-jwt-secret-change-in-production-doppler"
     JWT_ALGORITHM: str = "HS256"
@@ -101,6 +103,14 @@ class Settings(BaseSettings):
     def configure_database_url(self) -> "Settings":
         if os.getenv("VERCEL", "").strip().lower() in ("1", "true") and self.LOCAL_STORAGE_DIR == "./storage_blobs":
             self.LOCAL_STORAGE_DIR = "/tmp/storage_blobs"
+
+        default_redis = "redis://127.0.0.1:6379/0"
+        if (not self.REDIS_URL.strip() or self.REDIS_URL.strip() == default_redis) and (
+            self.KV_URL.strip() or self.UPSTASH_REDIS_URL.strip()
+        ):
+            self.REDIS_URL = (self.KV_URL or self.UPSTASH_REDIS_URL).strip()
+        if "upstash.io" in self.REDIS_URL.lower() and self.REDIS_URL.strip().startswith("redis://"):
+            self.REDIS_URL = "rediss://" + self.REDIS_URL.strip()[len("redis://") :]
 
         raw_override = (
             self.DATABASE_URL
