@@ -17,7 +17,7 @@ def _normalize_async_database_url(raw_url: str) -> tuple[str, bool]:
     elif clean.startswith("postgresql://"):
         clean = "postgresql+asyncpg://" + clean[len("postgresql://") :]
 
-    ssl_required = "neon.tech" in clean.lower()
+    ssl_required = "neon.tech" in clean.lower() or "aivencloud.com" in clean.lower()
     if clean.startswith("postgresql+asyncpg://"):
         parsed = urlparse(clean)
         kept_params: list[tuple[str, str]] = []

@@ -48,6 +48,28 @@ def test_neon_postgres_url_normalizes_driver_and_ssl() -> None:
     assert settings.DB_SSL_REQUIRED is True
 
 
+def test_aiven_postgres_url_normalizes_driver_and_ssl() -> None:
+    settings = Settings(
+        _env_file=None,
+        DATABASE_URL="postgres://avnadmin:secret@pg-220ae514-rislrohitjain-94e5.e.aivencloud.com:18902/defaultdb?sslmode=require",
+    )
+
+    assert (
+        settings.DATABASE_URL
+        == "postgresql+asyncpg://avnadmin:secret@pg-220ae514-rislrohitjain-94e5.e.aivencloud.com:18902/defaultdb"
+    )
+    assert settings.DB_SSL_REQUIRED is True
+
+
+def test_all_tables_use_st_prefix() -> None:
+    from app.db import models  # noqa: F401
+    from app.db.session import Base
+
+    table_names = list(Base.metadata.tables.keys())
+    assert len(table_names) >= 25
+    assert all(name.startswith("st_") for name in table_names), [n for n in table_names if not n.startswith("st_")]
+
+
 def test_huggingface_enabled_flag() -> None:
     s_off = Settings(_env_file=None, HUGGINGFACE_API_KEY="", ALLOW_HUGGINGFACE_CLOUD=False)
     assert s_off.huggingface_enabled is False

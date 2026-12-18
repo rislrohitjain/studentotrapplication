@@ -29,7 +29,7 @@ def gen_uuid() -> str:
 
 
 class User(Base):
-    __tablename__ = "users"
+    __tablename__ = "st_users"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
@@ -53,7 +53,7 @@ class User(Base):
 
 
 class MasterGender(Base):
-    __tablename__ = "master_genders"
+    __tablename__ = "st_master_genders"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
@@ -64,7 +64,7 @@ class MasterGender(Base):
 
 
 class MasterState(Base):
-    __tablename__ = "master_states"
+    __tablename__ = "st_master_states"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(10), unique=True, nullable=False)
@@ -75,10 +75,10 @@ class MasterState(Base):
 
 
 class MasterDistrict(Base):
-    __tablename__ = "master_districts"
+    __tablename__ = "st_master_districts"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    state_id: Mapped[int] = mapped_column(ForeignKey("master_states.id", ondelete="RESTRICT"), nullable=False)
+    state_id: Mapped[int] = mapped_column(ForeignKey("st_master_states.id", ondelete="RESTRICT"), nullable=False)
     code: Mapped[str] = mapped_column(String(20), nullable=False)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
@@ -91,7 +91,7 @@ class MasterDistrict(Base):
 
 
 class MasterStream(Base):
-    __tablename__ = "master_streams"
+    __tablename__ = "st_master_streams"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)
@@ -102,7 +102,7 @@ class MasterStream(Base):
 
 
 class MasterCourse(Base):
-    __tablename__ = "master_courses"
+    __tablename__ = "st_master_courses"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(30), unique=True, nullable=False)
@@ -119,10 +119,10 @@ class MasterCourse(Base):
 
 
 class MasterSubject(Base):
-    __tablename__ = "master_subjects"
+    __tablename__ = "st_master_subjects"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    course_id: Mapped[int] = mapped_column(ForeignKey("master_courses.id", ondelete="CASCADE"), nullable=False)
+    course_id: Mapped[int] = mapped_column(ForeignKey("st_master_courses.id", ondelete="CASCADE"), nullable=False)
     code: Mapped[str] = mapped_column(String(30), nullable=False)
     name: Mapped[str] = mapped_column(String(150), nullable=False)
     subject_type: Mapped[str] = mapped_column(String(16), nullable=False)
@@ -139,11 +139,11 @@ class MasterSubject(Base):
 
 
 class FormSchedule(Base):
-    __tablename__ = "form_schedules"
+    __tablename__ = "st_form_schedules"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    course_id: Mapped[int] = mapped_column(ForeignKey("master_courses.id", ondelete="CASCADE"), nullable=False)
-    stream_id: Mapped[int] = mapped_column(ForeignKey("master_streams.id", ondelete="RESTRICT"), nullable=False)
+    course_id: Mapped[int] = mapped_column(ForeignKey("st_master_courses.id", ondelete="CASCADE"), nullable=False)
+    stream_id: Mapped[int] = mapped_column(ForeignKey("st_master_streams.id", ondelete="RESTRICT"), nullable=False)
     academic_year: Mapped[str] = mapped_column(String(16), nullable=False)
     open_date: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     normal_close_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
@@ -164,10 +164,10 @@ class FormSchedule(Base):
 
 
 class StudentProfile(Base):
-    __tablename__ = "student_profiles"
+    __tablename__ = "st_student_profiles"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(ForeignKey("st_users.id", ondelete="CASCADE"), unique=True, nullable=False)
     otr_number: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
     domicile_type: Mapped[str] = mapped_column(String(20), nullable=False)
     jan_aadhaar_id: Mapped[str | None] = mapped_column(String(30), nullable=True)
@@ -180,15 +180,15 @@ class StudentProfile(Base):
     father_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
     mother_name: Mapped[str | None] = mapped_column(String(150), nullable=True)
     dob: Mapped[date] = mapped_column(Date, nullable=False)
-    gender_id: Mapped[int] = mapped_column(ForeignKey("master_genders.id"), nullable=False)
+    gender_id: Mapped[int] = mapped_column(ForeignKey("st_master_genders.id"), nullable=False)
     category: Mapped[str] = mapped_column(String(30), default="GENERAL", nullable=False)
     mobile: Mapped[str | None] = mapped_column(String(20), nullable=True)
     photo_storage_key: Mapped[str] = mapped_column(Text, nullable=False)
 
     address_line1: Mapped[str] = mapped_column(String(255), nullable=False)
     address_line2: Mapped[str | None] = mapped_column(String(255), nullable=True)
-    state_id: Mapped[int] = mapped_column(ForeignKey("master_states.id"), nullable=False)
-    district_id: Mapped[int | None] = mapped_column(ForeignKey("master_districts.id"), nullable=True)
+    state_id: Mapped[int] = mapped_column(ForeignKey("st_master_states.id"), nullable=False)
+    district_id: Mapped[int | None] = mapped_column(ForeignKey("st_master_districts.id"), nullable=True)
     district_name_other: Mapped[str | None] = mapped_column(String(100), nullable=True)
     pincode: Mapped[str] = mapped_column(String(10), nullable=False)
 
@@ -215,10 +215,10 @@ class StudentProfile(Base):
 
 
 class StudentFormDraft(Base):
-    __tablename__ = "student_form_drafts"
+    __tablename__ = "st_student_form_drafts"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
-    user_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), unique=True, nullable=False)
+    user_id: Mapped[str] = mapped_column(ForeignKey("st_users.id", ondelete="CASCADE"), unique=True, nullable=False)
     current_tab: Mapped[str] = mapped_column(String(24), default="personal", nullable=False)
     last_saved_tab: Mapped[str | None] = mapped_column(String(24), nullable=True)
     completed_tabs: Mapped[list[str]] = mapped_column(JSON, default=list, nullable=False)
@@ -234,10 +234,10 @@ class StudentFormDraft(Base):
 
 
 class OTRDocument(Base):
-    __tablename__ = "otr_documents"
+    __tablename__ = "st_otr_documents"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
-    student_id: Mapped[str] = mapped_column(ForeignKey("student_profiles.id", ondelete="CASCADE"), nullable=False)
+    student_id: Mapped[str] = mapped_column(ForeignKey("st_student_profiles.id", ondelete="CASCADE"), nullable=False)
     doc_category: Mapped[str] = mapped_column(String(40), nullable=False)
     file_name: Mapped[str] = mapped_column(String(255), nullable=False)
     mime_type: Mapped[str] = mapped_column(String(100), nullable=False)
@@ -261,11 +261,11 @@ class OTRDocument(Base):
 
 
 class DocumentEmbedding(Base):
-    __tablename__ = "document_embeddings"
+    __tablename__ = "st_document_embeddings"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
-    document_id: Mapped[str] = mapped_column(ForeignKey("otr_documents.id", ondelete="CASCADE"), nullable=False)
-    student_id: Mapped[str] = mapped_column(ForeignKey("student_profiles.id", ondelete="CASCADE"), nullable=False)
+    document_id: Mapped[str] = mapped_column(ForeignKey("st_otr_documents.id", ondelete="CASCADE"), nullable=False)
+    student_id: Mapped[str] = mapped_column(ForeignKey("st_student_profiles.id", ondelete="CASCADE"), nullable=False)
     chunk_index: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     chunk_text_mask: Mapped[str] = mapped_column(Text, nullable=False)
     embedding_json: Mapped[list[float]] = mapped_column(JSON, nullable=False)
@@ -273,13 +273,13 @@ class DocumentEmbedding(Base):
 
 
 class Application(Base):
-    __tablename__ = "applications"
+    __tablename__ = "st_applications"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
     application_no: Mapped[str] = mapped_column(String(32), unique=True, nullable=False)
-    student_id: Mapped[str] = mapped_column(ForeignKey("student_profiles.id", ondelete="CASCADE"), nullable=False)
-    course_id: Mapped[int] = mapped_column(ForeignKey("master_courses.id"), nullable=False)
-    stream_id: Mapped[int] = mapped_column(ForeignKey("master_streams.id"), nullable=False)
+    student_id: Mapped[str] = mapped_column(ForeignKey("st_student_profiles.id", ondelete="CASCADE"), nullable=False)
+    course_id: Mapped[int] = mapped_column(ForeignKey("st_master_courses.id"), nullable=False)
+    stream_id: Mapped[int] = mapped_column(ForeignKey("st_master_streams.id"), nullable=False)
     academic_year: Mapped[str] = mapped_column(String(16), nullable=False)
     status: Mapped[str] = mapped_column(String(24), default="DRAFT", nullable=False)
     submission_mode: Mapped[str] = mapped_column(String(8), default="SELF", nullable=False)
@@ -293,7 +293,7 @@ class Application(Base):
     total_fee: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), nullable=False)
     submitted_profile_snapshot: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     enrollment_no: Mapped[str | None] = mapped_column(String(40), unique=True, nullable=True)
-    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("st_users.id"), nullable=True)
     review_remarks: Mapped[str | None] = mapped_column(Text, nullable=True)
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     langgraph_thread_id: Mapped[str | None] = mapped_column(String(100), nullable=True)
@@ -320,11 +320,11 @@ class Application(Base):
 
 
 class ApplicationSubject(Base):
-    __tablename__ = "application_subjects"
+    __tablename__ = "st_application_subjects"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    application_id: Mapped[str] = mapped_column(ForeignKey("applications.id", ondelete="CASCADE"), nullable=False)
-    subject_id: Mapped[int] = mapped_column(ForeignKey("master_subjects.id"), nullable=False)
+    application_id: Mapped[str] = mapped_column(ForeignKey("st_applications.id", ondelete="CASCADE"), nullable=False)
+    subject_id: Mapped[int] = mapped_column(ForeignKey("st_master_subjects.id"), nullable=False)
     applied_type: Mapped[str] = mapped_column(String(16), nullable=False)
     fee_charged: Mapped[Decimal] = mapped_column(Numeric(10, 2), default=Decimal("0.00"), nullable=False)
 
@@ -334,7 +334,7 @@ class ApplicationSubject(Base):
 
 
 class LLMProviderConfig(Base):
-    __tablename__ = "llm_provider_configs"
+    __tablename__ = "st_llm_provider_configs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     provider: Mapped[str] = mapped_column(String(30), nullable=False)
@@ -362,7 +362,7 @@ class LLMProviderConfig(Base):
 
 
 class JanAadhaarConfig(Base):
-    __tablename__ = "jan_aadhaar_configs"
+    __tablename__ = "st_jan_aadhaar_configs"
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
     mode: Mapped[str] = mapped_column(String(16), default="MOCK_DATA", nullable=False)
@@ -381,7 +381,7 @@ class JanAadhaarConfig(Base):
 
 
 class RedisCacheConfig(Base):
-    __tablename__ = "redis_cache_configs"
+    __tablename__ = "st_redis_cache_configs"
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
     mode: Mapped[str] = mapped_column(String(20), default="AUTO_FALLBACK", nullable=False)
@@ -409,7 +409,7 @@ class RedisCacheConfig(Base):
 
 
 class SEOConfig(Base):
-    __tablename__ = "seo_configs"
+    __tablename__ = "st_seo_configs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     route_path: Mapped[str] = mapped_column(String(120), unique=True, nullable=False)
@@ -426,7 +426,7 @@ class SEOConfig(Base):
 
 
 class PortalBrandingConfig(Base):
-    __tablename__ = "portal_branding_configs"
+    __tablename__ = "st_portal_branding_configs"
 
     id: Mapped[int] = mapped_column(SmallInteger, primary_key=True, default=1)
     portal_name: Mapped[str] = mapped_column(
@@ -457,7 +457,7 @@ class PortalBrandingConfig(Base):
 
 
 class DemoAccountEntry(Base):
-    __tablename__ = "demo_account_entries"
+    __tablename__ = "st_demo_account_entries"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     label: Mapped[str] = mapped_column(String(120), nullable=False)
@@ -476,11 +476,11 @@ class DemoAccountEntry(Base):
 
 
 class CourseDocumentRequirement(Base):
-    __tablename__ = "course_document_requirements"
+    __tablename__ = "st_course_document_requirements"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     course_id: Mapped[int | None] = mapped_column(
-        ForeignKey("master_courses.id", ondelete="CASCADE"), nullable=True, index=True
+        ForeignKey("st_master_courses.id", ondelete="CASCADE"), nullable=True, index=True
     )
     doc_category: Mapped[str] = mapped_column(String(60), nullable=False, index=True)
     doc_label: Mapped[str] = mapped_column(String(160), nullable=False)
@@ -498,7 +498,7 @@ class CourseDocumentRequirement(Base):
 
 
 class WorkflowAuditEvent(Base):
-    __tablename__ = "workflow_audit_events"
+    __tablename__ = "st_workflow_audit_events"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     correlation_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
@@ -519,7 +519,7 @@ class WorkflowAuditEvent(Base):
 
 
 class PortalNotification(Base):
-    __tablename__ = "portal_notifications"
+    __tablename__ = "st_portal_notifications"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     title: Mapped[str] = mapped_column(String(200), nullable=False)
@@ -544,7 +544,7 @@ class PortalNotification(Base):
 
 
 class RoleDefinition(Base):
-    __tablename__ = "role_definitions"
+    __tablename__ = "st_role_definitions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(30), unique=True, nullable=False, index=True)
@@ -561,7 +561,7 @@ class RoleDefinition(Base):
 
 
 class PermissionDefinition(Base):
-    __tablename__ = "permission_definitions"
+    __tablename__ = "st_permission_definitions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     code: Mapped[str] = mapped_column(String(80), unique=True, nullable=False, index=True)
@@ -572,7 +572,7 @@ class PermissionDefinition(Base):
 
 
 class RolePermission(Base):
-    __tablename__ = "role_permissions"
+    __tablename__ = "st_role_permissions"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     role_code: Mapped[str] = mapped_column(String(30), nullable=False, index=True)
@@ -586,7 +586,7 @@ class RolePermission(Base):
 
 
 class VectorKnowledgeChunk(Base):
-    __tablename__ = "vector_knowledge_chunks"
+    __tablename__ = "st_vector_knowledge_chunks"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=gen_uuid)
     source_type: Mapped[str] = mapped_column(String(40), nullable=False, index=True)
@@ -602,7 +602,7 @@ class VectorKnowledgeChunk(Base):
 
 
 class AIFlowConfig(Base):
-    __tablename__ = "ai_flow_configs"
+    __tablename__ = "st_ai_flow_configs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     flow_key: Mapped[str] = mapped_column(String(50), unique=True, nullable=False, index=True)
@@ -629,7 +629,7 @@ class AIFlowConfig(Base):
 
 
 class ValidationRuleConfig(Base):
-    __tablename__ = "validation_rule_configs"
+    __tablename__ = "st_validation_rule_configs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
     rule_code: Mapped[str] = mapped_column(String(60), unique=True, nullable=False, index=True)

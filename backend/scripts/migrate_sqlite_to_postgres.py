@@ -128,16 +128,20 @@ async def migrate(source_path: Path = SOURCE_DB) -> None:
     source_rows = read_source_rows(source_path)
     await ensure_database_exists(settings)
 
-    engine = create_async_engine(settings.DATABASE_URL)
+    engine = create_async_engine(
+        settings.DATABASE_URL,
+        connect_args={"ssl": "require"} if settings.DB_SSL_REQUIRED else {},
+    )
     try:
         async with engine.begin() as connection:
             table_names = await connection.run_sync(
                 lambda sync_connection: inspect(sync_connection).get_table_names()
             )
-            if table_names:
+            existing_prefixed = [name for name in table_names if name.startswith("st_")]
+            if existing_prefixed:
                 raise RuntimeError(
-                    "PostgreSQL target already contains tables; no changes were made: "
-                    + ", ".join(sorted(table_names))
+                    "PostgreSQL target already contains st_ tables; no changes were made: "
+                    + ", ".join(sorted(existing_prefixed))
                 )
 
             await connection.run_sync(Base.metadata.create_all)
