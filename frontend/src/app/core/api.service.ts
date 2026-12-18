@@ -649,6 +649,10 @@ export class ApiService {
     return firstValueFrom(this.http.post('/api/v1/admin/branding/reset', {}));
   }
 
+  updateAdminDemoDebugMode(payload: { demo_debug_enabled: boolean; demo_debug_note?: string; portal_mode?: string }): Promise<any> {
+    return firstValueFrom(this.http.put('/api/v1/admin/demo-debug-mode', payload));
+  }
+
   getAiPhotoPolicy(): Promise<any> {
     return firstValueFrom(this.http.get('/api/v1/admin/ai-photo-policy'));
   }

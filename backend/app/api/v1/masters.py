@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.core.redis_client import is_using_fake_redis
 from app.db.models import (
     AIFlowConfig,
     CourseDocumentRequirement,
@@ -23,9 +24,11 @@ from app.db.models import (
     PortalNotification,
     SEOConfig,
     ValidationRuleConfig,
+    WorkflowAuditEvent,
 )
 from app.db.session import get_db
 from app.services.fee_engine import evaluate_schedule_late_fee
+from app.services.observability import get_live_execution_traces, get_observability_status
 
 router = APIRouter(prefix="/masters", tags=["Master Data & Schedules"])
 
@@ -250,6 +253,9 @@ async def get_seo_for_route(
 async def get_public_branding(db: AsyncSession = Depends(get_db)):
     settings = get_settings()
     cfg = (await db.execute(select(PortalBrandingConfig).where(PortalBrandingConfig.id == 1))).scalar_one_or_none()
+    default_note = (
+        "The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo"
+    )
     if not cfg:
         return {
             "portal_name": "Student OTR & Admission Portal",
@@ -259,12 +265,16 @@ async def get_public_branding(db: AsyncSession = Depends(get_db)):
             "favicon_url": "favicon.svg",
             "portal_mode": "DEMO",
             "show_demo_accounts": True,
+            "demo_debug_enabled": True,
+            "public_debug_active": True,
+            "demo_debug_note": default_note,
             "ai_photo_check_enabled": True,
             "ai_photo_strict_block": False,
             "ai_photo_provider": "AUTO",
             "running_year": settings.RUNNING_YEAR,
             "academic_year": settings.ACADEMIC_YEAR,
         }
+    public_debug_active = cfg.portal_mode == "DEMO" and bool(cfg.demo_debug_enabled)
     return {
         "portal_name": cfg.portal_name,
         "portal_subtitle": cfg.portal_subtitle,
@@ -273,11 +283,193 @@ async def get_public_branding(db: AsyncSession = Depends(get_db)):
         "favicon_url": cfg.favicon_url or "favicon.svg",
         "portal_mode": cfg.portal_mode,
         "show_demo_accounts": cfg.show_demo_accounts,
+        "demo_debug_enabled": bool(cfg.demo_debug_enabled),
+        "public_debug_active": public_debug_active,
+        "demo_debug_note": cfg.demo_debug_note or default_note,
         "ai_photo_check_enabled": cfg.ai_photo_check_enabled,
         "ai_photo_strict_block": cfg.ai_photo_strict_block,
         "ai_photo_provider": cfg.ai_photo_provider,
         "running_year": settings.RUNNING_YEAR,
         "academic_year": settings.ACADEMIC_YEAR,
+    }
+
+
+@router.get("/demo-debug-feed")
+async def get_demo_debug_feed(db: AsyncSession = Depends(get_db)):
+    """
+    Live Developer Process & Architecture Feed for public + all roles when Portal Mode is DEMO
+    and Admin has turned ON the Master Debug Mode toggle.
+    """
+    settings = get_settings()
+    cfg = (await db.execute(select(PortalBrandingConfig).where(PortalBrandingConfig.id == 1))).scalar_one_or_none()
+    portal_mode = cfg.portal_mode if cfg else "DEMO"
+    demo_debug_enabled = bool(cfg.demo_debug_enabled) if cfg else True
+    public_debug_active = portal_mode == "DEMO" and demo_debug_enabled
+
+    if not public_debug_active:
+        return {
+            "enabled": False,
+            "portal_mode": portal_mode,
+            "demo_debug_enabled": demo_debug_enabled,
+            "reason": "Disabled by Admin Master Setting (Portal must be in DEMO mode with Debug Mode ON).",
+            "servers": [],
+            "mcp_tools": [],
+            "langgraph_pipeline": {"nodes": [], "latest": None},
+            "llm_slm_models": [],
+            "ai_flows": [],
+            "recent_executions": [],
+            "recent_audit_events": [],
+        }
+
+    llms = (
+        await db.execute(
+            select(LLMProviderConfig)
+            .where(LLMProviderConfig.is_deleted == False)  # noqa: E712
+            .order_by(LLMProviderConfig.priority_order.asc(), LLMProviderConfig.id.asc())
+        )
+    ).scalars().all()
+    flows = (
+        await db.execute(select(AIFlowConfig).where(AIFlowConfig.is_deleted == False).order_by(AIFlowConfig.id.asc()))  # noqa: E712
+    ).scalars().all()
+    audits = (
+        await db.execute(
+            select(WorkflowAuditEvent)
+            .where(WorkflowAuditEvent.is_deleted == False)  # noqa: E712
+            .order_by(WorkflowAuditEvent.id.desc())
+            .limit(15)
+        )
+    ).scalars().all()
+
+    traces = get_live_execution_traces(limit=40)
+    latest_lg = next((t for t in traces if t.get("langgraph_node")), None)
+    otel = get_observability_status()
+
+    return {
+        "enabled": True,
+        "portal_mode": portal_mode,
+        "demo_debug_enabled": True,
+        "demo_debug_note": (cfg.demo_debug_note if cfg else None)
+        or "The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo",
+        "server_time_utc": datetime.now(timezone.utc).isoformat(),
+        "servers": [
+            {
+                "name": "Angular 22 UI + Signals + Tailwind",
+                "endpoint": ":6006",
+                "status": "ONLINE",
+                "detail": "SPA + Proxy -> FastAPI + Client WebGPU/WebLLM",
+            },
+            {
+                "name": "FastAPI ASGI + Uvicorn",
+                "endpoint": ":6007",
+                "status": "ONLINE",
+                "detail": "Async REST APIs, Pydantic v2, SSE & Telemetry",
+            },
+            {
+                "name": "FastMCP Domain Server",
+                "endpoint": "StudentOTRDomainServer",
+                "status": "ONLINE",
+                "detail": "Deterministic Jan Aadhaar, RJ District & Fee Tools",
+            },
+            {
+                "name": "Relational + Vector DB",
+                "endpoint": "PostgreSQL / pgvector" if "postgres" in settings.DATABASE_URL else "SQLite Async + Vector",
+                "status": "CONNECTED",
+                "detail": "HNSW/Cosine RAG Chunks + Soft-Delete Audit",
+            },
+            {
+                "name": "Redis Cache & OTP Store",
+                "endpoint": "FakeRedis Fallback" if is_using_fake_redis() else "Redis Live :6379",
+                "status": "DEGRADED_FALLBACK" if is_using_fake_redis() else "ONLINE",
+                "detail": "Session Tokens, Jan Aadhaar OTP TTL, SSE Pub/Sub",
+            },
+            {
+                "name": "Local SLM Runtime (Ollama)",
+                "endpoint": settings.OLLAMA_BASE_URL,
+                "status": "CONFIGURED",
+                "detail": f"Default SLM: {settings.DEFAULT_OLLAMA_MODEL} | OpenTelemetry: {otel['opentelemetry']['mode']}",
+            },
+        ],
+        "mcp_tools": [
+            {
+                "tool": "sync_jan_aadhaar_tool",
+                "code": "backend/app/mcp/server.py :: sync_jan_aadhaar_tool()",
+                "purpose": "Sync Rajasthan resident family profile (Mock JSON / Live API)",
+            },
+            {
+                "tool": "lookup_rajasthan_district",
+                "code": "backend/app/mcp/server.py :: lookup_rajasthan_district()",
+                "purpose": "Validate Rajasthan-only district master codes",
+            },
+            {
+                "tool": "compute_subject_fees_tool",
+                "code": "backend/app/mcp/server.py :: compute_subject_fees_tool()",
+                "purpose": "Compute RJ Female Free (Rs 0) vs Theory + Practical + Late Fee",
+            },
+        ],
+        "langgraph_pipeline": {
+            "graph": "OTRWorkflowState (backend/app/agents/langgraph_flow.py)",
+            "checkpointer": "MemorySaver / Postgres Checkpointer",
+            "nodes": [
+                "draft_init",
+                "domicile_router",
+                "jan_aadhaar_sync",
+                "docling_surya_ocr",
+                "guardrails_check",
+                "vector_rag_check",
+                "ready_for_edit",
+                "fee_schedule_guard",
+                "operator_review (HITL)",
+                "enrollment_mint",
+            ],
+            "latest_execution": latest_lg,
+        },
+        "llm_slm_models": [
+            {
+                "id": m.id,
+                "provider": m.provider,
+                "model_alias": m.model_alias,
+                "model_id": m.model_id,
+                "is_enabled": m.is_enabled,
+                "priority_order": m.priority_order,
+                "max_tokens": m.max_tokens,
+            }
+            for m in llms
+        ],
+        "ai_flows": [
+            {
+                "flow_key": f.flow_key,
+                "display_name": f.display_name,
+                "engine_type": f.engine_type,
+                "model_id": f.model_id,
+                "is_enabled": f.is_enabled,
+                "timeout_ms": f.timeout_ms,
+            }
+            for f in flows
+        ],
+        "recent_executions": traces,
+        "recent_audit_events": [
+            {
+                "id": ev.id,
+                "entity_type": ev.entity_type,
+                "step_name": ev.step_name,
+                "actor_type": ev.actor_type,
+                "model_used": ev.model_used,
+                "latency_ms": ev.latency_ms,
+                "token_usage": ev.token_usage,
+                "status": ev.status,
+                "trace_id": ev.trace_id,
+                "created_at": ev.created_at.isoformat() if ev.created_at else "",
+                "payload_masked": ev.payload_masked,
+            }
+            for ev in audits
+        ],
+        "observability": {
+            "otel_mode": otel["opentelemetry"]["mode"],
+            "recent_spans_count": otel["opentelemetry"]["recent_spans_count"],
+            "recent_spans": otel["opentelemetry"]["recent_spans"][:8],
+            "langsmith_mode": otel["langsmith"]["mode"],
+            "langfuse_mode": otel["langfuse"]["mode"],
+        },
     }
 
 

@@ -109,7 +109,7 @@ type TrashFilter = 'active' | 'deleted' | 'all';
                 </div>
               </div>
 
-              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-2">
+              <div class="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3">
                 <label class="block font-bold text-slate-900">Portal Login Mode (Demo vs Real Users)</label>
                 <div class="flex flex-wrap gap-2">
                   <button
@@ -122,7 +122,7 @@ type TrashFilter = 'active' | 'deleted' | 'all';
                   </button>
                   <button
                     type="button"
-                    (click)="brandingForm.portal_mode = 'REAL'; brandingForm.show_demo_accounts = false"
+                    (click)="brandingForm.portal_mode = 'REAL'; brandingForm.show_demo_accounts = false; brandingForm.demo_debug_enabled = false"
                     [class]="brandingForm.portal_mode === 'REAL' ? 'bg-emerald-600 text-white' : 'bg-white text-slate-700 border'"
                     class="px-3.5 py-2 rounded-lg font-bold cursor-pointer"
                   >
@@ -133,6 +133,59 @@ type TrashFilter = 'active' | 'deleted' | 'all';
                   <input type="checkbox" [(ngModel)]="brandingForm.show_demo_accounts" class="h-4 w-4 accent-indigo-600" />
                   <span>Show Multi-Role Demo Quick-Fill Panel on Login Page</span>
                 </label>
+
+                <!-- Admin Master Control: Public & All-Role Developer Debug Split-Screen -->
+                <div class="mt-2 p-3.5 rounded-xl bg-slate-900 text-slate-100 border border-indigo-400/40 space-y-2.5">
+                  <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-extrabold text-amber-300">
+                        Master Developer Debug Split-Screen (Public &amp; All Roles in Demo Mode)
+                      </div>
+                      <p class="text-[11px] text-indigo-200 mt-0.5">
+                        "The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo"
+                      </p>
+                    </div>
+                    <span
+                      class="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase"
+                      [class]="brandingForm.portal_mode === 'DEMO' && brandingForm.demo_debug_enabled ? 'bg-emerald-500 text-slate-950' : 'bg-slate-700 text-slate-300'"
+                    >
+                      {{ brandingForm.portal_mode === 'DEMO' && brandingForm.demo_debug_enabled ? 'ACTIVE ON ALL ROLES' : 'OFF' }}
+                    </span>
+                  </div>
+
+                  <div class="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      (click)="toggleDemoDebugMaster(true)"
+                      [class]="brandingForm.demo_debug_enabled && brandingForm.portal_mode === 'DEMO' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-200 border border-slate-700'"
+                      class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer"
+                    >
+                      Debug Mode ON (All Roles + Public)
+                    </button>
+                    <button
+                      type="button"
+                      (click)="toggleDemoDebugMaster(false)"
+                      [class]="!brandingForm.demo_debug_enabled || brandingForm.portal_mode !== 'DEMO' ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-200 border border-slate-700'"
+                      class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer"
+                    >
+                      Debug Mode OFF
+                    </button>
+                  </div>
+
+                  <div>
+                    <label class="block text-[10px] font-semibold text-slate-300 mb-1">
+                      Client Demo Purpose Caption (Displayed in Right Split Screen)
+                    </label>
+                    <input
+                      [(ngModel)]="brandingForm.demo_debug_note"
+                      maxlength="300"
+                      class="w-full px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs text-slate-100"
+                    />
+                  </div>
+                  <p class="text-[10px] text-slate-400">
+                    Controlled strictly by Admin login. When enabled in DEMO mode, all roles (Public, Student, Operator, Admin) see live API, MCP, LLM/SLM, Servers, Code, LangGraph &amp; Execution Timing on the right split screen (with a local Hide button on each role).
+                  </p>
+                </div>
               </div>
             </div>
 
@@ -3097,6 +3150,9 @@ export class AdminPortalComponent implements OnInit {
     favicon_url: 'favicon.svg',
     portal_mode: 'DEMO',
     show_demo_accounts: true,
+    demo_debug_enabled: true,
+    demo_debug_note:
+      'The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo',
     ai_photo_check_enabled: true,
     ai_photo_strict_block: false,
     ai_photo_provider: 'AUTO',
@@ -3805,6 +3861,20 @@ export class AdminPortalComponent implements OnInit {
   }
   async saveBranding(): Promise<void> {
     const res = await this.api.updateAdminBranding(this.brandingForm);
+    await this.brandingSvc.loadBranding();
+    this.banner.set(res.message);
+  }
+  async toggleDemoDebugMaster(enabled: boolean): Promise<void> {
+    this.brandingForm.demo_debug_enabled = enabled;
+    if (enabled && this.brandingForm.portal_mode !== 'DEMO') {
+      this.brandingForm.portal_mode = 'DEMO';
+      this.brandingForm.show_demo_accounts = true;
+    }
+    const res = await this.api.updateAdminDemoDebugMode({
+      demo_debug_enabled: enabled,
+      demo_debug_note: this.brandingForm.demo_debug_note,
+      portal_mode: this.brandingForm.portal_mode,
+    });
     await this.brandingSvc.loadBranding();
     this.banner.set(res.message);
   }

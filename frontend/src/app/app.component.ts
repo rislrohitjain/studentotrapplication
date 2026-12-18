@@ -3,12 +3,14 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { BrandingService } from './core/branding.service';
+import { DevTelemetryService } from './core/dev-telemetry.service';
+import { LiveDebugDrawerComponent } from './core/live-debug-drawer.component';
 import { ToastService } from './core/toast.service';
 
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, LiveDebugDrawerComponent],
   template: `
     <div
       class="min-h-dvh flex flex-col bg-slate-50 text-slate-900 overflow-x-hidden"
@@ -60,6 +62,22 @@ import { ToastService } from './core/toast.service';
             <span class="px-2.5 py-1 rounded-full bg-amber-400/20 border border-amber-400/60 text-amber-200 font-bold text-[11px]">
               Running Year: {{ brandingSvc.branding().running_year || 2027 }} ({{ brandingSvc.branding().academic_year || '2027-2028' }})
             </span>
+            @if (brandingSvc.isDemoDebugActive()) {
+              <button
+                type="button"
+                (click)="telemetry.toggleHidden()"
+                [title]="telemetry.hiddenByUser() ? 'Show Right-Side Live Process & Tech Stack Split Screen' : 'Hide Right-Side Live Process Split Screen'"
+                [class]="
+                  !telemetry.hiddenByUser()
+                    ? 'bg-indigo-600 border-indigo-400 text-white'
+                    : 'bg-slate-800 border-indigo-400/60 text-indigo-200 hover:bg-slate-700'
+                "
+                class="px-2.5 py-1 rounded-full border font-bold text-[11px] flex items-center gap-1.5 transition cursor-pointer"
+              >
+                <span class="h-2 w-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>{{ telemetry.hiddenByUser() ? 'Show Live Dev Flow' : 'Hide Dev Split' }}</span>
+              </button>
+            }
             @if (auth.isAuthenticated()) {
               <span class="px-2.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400 text-indigo-200 font-semibold uppercase text-[11px]">
                 {{ auth.user()?.full_name }} ({{ auth.role() }})
@@ -80,9 +98,11 @@ import { ToastService } from './core/toast.service';
         </div>
       </header>
 
-      <!-- MAIN BODY WITH LEFT SIDEBAR MENU -->
+      <!-- MAIN BODY WITH LEFT SIDEBAR MENU & OPTIONAL RIGHT SPLIT SCREEN -->
       <div
-        class="flex-1 min-h-0 max-w-[1520px] w-full mx-auto px-4 py-2.5 flex flex-col lg:flex-row gap-4"
+        class="flex-1 min-h-0 w-full mx-auto px-4 py-2.5 flex flex-col lg:flex-row gap-4"
+        [class.max-w-[1920px]]="brandingSvc.isDemoDebugActive() && !telemetry.hiddenByUser()"
+        [class.max-w-[1520px]]="!(brandingSvc.isDemoDebugActive() && !telemetry.hiddenByUser())"
         [class.items-stretch]="isLoginRoute()"
         [class.items-start]="!isLoginRoute()"
       >
@@ -224,6 +244,10 @@ import { ToastService } from './core/toast.service';
         <main class="flex-1 min-w-0 w-full min-h-0 flex flex-col">
           <router-outlet />
         </main>
+
+        @if (brandingSvc.isDemoDebugActive() && !telemetry.hiddenByUser()) {
+          <app-live-debug-drawer />
+        }
       </div>
 
       <!-- MANDATORY BOTTOM LEARNING DISCLAIMER & OWNERSHIP BANNER -->
@@ -362,6 +386,7 @@ export class AppComponent implements OnInit {
   private router = inject(Router);
   auth = inject(AuthService);
   brandingSvc = inject(BrandingService);
+  telemetry = inject(DevTelemetryService);
   toastSvc = inject(ToastService);
   sidebarOpen = signal(true);
   isLoginRoute = signal(true);

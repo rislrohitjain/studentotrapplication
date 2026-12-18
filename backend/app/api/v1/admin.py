@@ -2650,9 +2650,17 @@ class BrandingUpdate(BaseModel):
     favicon_url: str | None = None
     portal_mode: str = "DEMO"
     show_demo_accounts: bool = True
+    demo_debug_enabled: bool | None = None
+    demo_debug_note: str | None = Field(default=None, max_length=300)
     ai_photo_check_enabled: bool | None = None
     ai_photo_strict_block: bool | None = None
     ai_photo_provider: str | None = None
+
+
+class DemoDebugModeUpdate(BaseModel):
+    demo_debug_enabled: bool
+    demo_debug_note: str | None = Field(default=None, max_length=300)
+    portal_mode: str | None = None
 
 
 class AiPhotoPolicyUpdate(BaseModel):
@@ -2720,6 +2728,9 @@ async def update_ai_photo_policy(
 @router.get("/branding")
 async def get_admin_branding(_: dict = Depends(require_permission("admin:branding_manage")), db: AsyncSession = Depends(get_db)):
     cfg = (await db.execute(select(PortalBrandingConfig).where(PortalBrandingConfig.id == 1))).scalar_one_or_none()
+    default_note = (
+        "The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo"
+    )
     if not cfg:
         return {
             "portal_name": "Student OTR & Admission Portal",
@@ -2729,6 +2740,9 @@ async def get_admin_branding(_: dict = Depends(require_permission("admin:brandin
             "favicon_url": "favicon.svg",
             "portal_mode": "DEMO",
             "show_demo_accounts": True,
+            "demo_debug_enabled": True,
+            "public_debug_active": True,
+            "demo_debug_note": default_note,
             "ai_photo_check_enabled": True,
             "ai_photo_strict_block": False,
             "ai_photo_provider": "AUTO",
@@ -2741,6 +2755,9 @@ async def get_admin_branding(_: dict = Depends(require_permission("admin:brandin
         "favicon_url": cfg.favicon_url,
         "portal_mode": cfg.portal_mode,
         "show_demo_accounts": cfg.show_demo_accounts,
+        "demo_debug_enabled": bool(cfg.demo_debug_enabled),
+        "public_debug_active": cfg.portal_mode == "DEMO" and bool(cfg.demo_debug_enabled),
+        "demo_debug_note": cfg.demo_debug_note or default_note,
         "ai_photo_check_enabled": cfg.ai_photo_check_enabled,
         "ai_photo_strict_block": cfg.ai_photo_strict_block,
         "ai_photo_provider": cfg.ai_photo_provider,
@@ -2764,6 +2781,12 @@ async def update_admin_branding(body: BrandingUpdate, admin_user: dict = Depends
     cfg.favicon_url = body.favicon_url
     cfg.portal_mode = mode
     cfg.show_demo_accounts = body.show_demo_accounts
+    if body.demo_debug_enabled is not None:
+        cfg.demo_debug_enabled = body.demo_debug_enabled
+    elif mode == "REAL":
+        cfg.demo_debug_enabled = False
+    if body.demo_debug_note is not None and body.demo_debug_note.strip():
+        cfg.demo_debug_note = body.demo_debug_note.strip()
     if body.ai_photo_check_enabled is not None:
         cfg.ai_photo_check_enabled = body.ai_photo_check_enabled
     if body.ai_photo_strict_block is not None:
@@ -2785,11 +2808,59 @@ async def update_admin_branding(body: BrandingUpdate, admin_user: dict = Depends
         payload={
             "portal_mode": mode,
             "show_demo_accounts": body.show_demo_accounts,
+            "demo_debug_enabled": bool(cfg.demo_debug_enabled),
             "ai_photo_check_enabled": cfg.ai_photo_check_enabled,
         },
     )
     await db.commit()
-    return {"message": "Portal logo, favicon & mode updated", "portal_mode": cfg.portal_mode}
+    return {
+        "message": "Portal logo, favicon & mode updated",
+        "portal_mode": cfg.portal_mode,
+        "demo_debug_enabled": bool(cfg.demo_debug_enabled),
+        "public_debug_active": cfg.portal_mode == "DEMO" and bool(cfg.demo_debug_enabled),
+    }
+
+
+@router.put("/demo-debug-mode")
+async def update_admin_demo_debug_mode(
+    body: DemoDebugModeUpdate,
+    admin_user: dict = Depends(require_permission("admin:branding_manage")),
+    db: AsyncSession = Depends(get_db),
+):
+    cfg = (await db.execute(select(PortalBrandingConfig).where(PortalBrandingConfig.id == 1))).scalar_one_or_none()
+    if not cfg:
+        cfg = PortalBrandingConfig(id=1)
+        db.add(cfg)
+    if body.portal_mode is not None:
+        pm = body.portal_mode.strip().upper()
+        if pm not in ("DEMO", "REAL"):
+            raise HTTPException(status_code=400, detail="portal_mode must be DEMO or REAL")
+        cfg.portal_mode = pm
+    cfg.demo_debug_enabled = body.demo_debug_enabled
+    if body.demo_debug_note is not None and body.demo_debug_note.strip():
+        cfg.demo_debug_note = body.demo_debug_note.strip()
+
+    await record_audit_event(
+        db,
+        entity_type="ADMIN_CONFIG",
+        entity_id="demo_debug_mode",
+        actor_type="ADMIN",
+        actor_id=admin_user["sub"],
+        step_name="toggle_demo_debug_mode",
+        status="SUCCESS",
+        payload={
+            "portal_mode": cfg.portal_mode,
+            "demo_debug_enabled": bool(cfg.demo_debug_enabled),
+        },
+    )
+    await db.commit()
+    return {
+        "message": f"Public Demo Debug Mode {'ENABLED' if cfg.demo_debug_enabled else 'DISABLED'}",
+        "portal_mode": cfg.portal_mode,
+        "demo_debug_enabled": bool(cfg.demo_debug_enabled),
+        "public_debug_active": cfg.portal_mode == "DEMO" and bool(cfg.demo_debug_enabled),
+        "demo_debug_note": cfg.demo_debug_note,
+    }
 
 
 @router.post("/branding/reset")
@@ -2805,6 +2876,10 @@ async def reset_admin_branding(admin_user: dict = Depends(require_permission("ad
     cfg.favicon_url = "favicon.svg"
     cfg.portal_mode = "DEMO"
     cfg.show_demo_accounts = True
+    cfg.demo_debug_enabled = True
+    cfg.demo_debug_note = (
+        "The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo"
+    )
     cfg.ai_photo_check_enabled = True
     cfg.ai_photo_strict_block = False
     cfg.ai_photo_provider = "AUTO"

@@ -2625,5 +2625,74 @@ async def test_admin_ai_cost_token_analytics_and_provider_benchmarks(client: Asy
     assert len(det_res.json()["ai_costing"]["flows"]) >= 1
 
 
+@pytest.mark.asyncio
+async def test_admin_demo_debug_mode_and_live_architecture_feed(client: AsyncClient):
+    adm_token = await _login(client, "admin@demo.org", "Admin@123")
+    stu_token = await _login(client, "student@demo.org", "Student@123")
+    adm_headers = {"Authorization": f"Bearer {adm_token}"}
+    stu_headers = {"Authorization": f"Bearer {stu_token}"}
+
+    # 1. Non-admin / unauthenticated cannot toggle master debug mode
+    unauth = await client.put("/api/v1/admin/demo-debug-mode", json={"demo_debug_enabled": False})
+    assert unauth.status_code in (401, 403)
+    stu_deny = await client.put(
+        "/api/v1/admin/demo-debug-mode",
+        json={"demo_debug_enabled": False},
+        headers=stu_headers,
+    )
+    assert stu_deny.status_code == 403
+
+    # 2. Ensure DEMO + Debug Mode ON exposes live architecture feed and X-Process-Time-Ms
+    on_res = await client.put(
+        "/api/v1/admin/demo-debug-mode",
+        json={
+            "portal_mode": "DEMO",
+            "demo_debug_enabled": True,
+            "demo_debug_note": "The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo",
+        },
+        headers=adm_headers,
+    )
+    assert on_res.status_code == 200
+    assert on_res.json()["public_debug_active"] is True
+
+    # Generate an API call so middleware records it
+    boot = await client.get("/api/v1/masters/bootstrap")
+    assert boot.status_code == 200
+    assert "x-process-time-ms" in {k.lower() for k in boot.headers.keys()}
+
+    feed_on = await client.get("/api/v1/masters/demo-debug-feed")
+    assert feed_on.status_code == 200
+    fdata = feed_on.json()
+    assert fdata["enabled"] is True
+    assert len(fdata["servers"]) >= 5
+    assert len(fdata["mcp_tools"]) >= 3
+    assert len(fdata["langgraph_pipeline"]["nodes"]) >= 7
+    assert len(fdata["recent_executions"]) >= 1
+
+    # 3. Admin turns Debug Mode OFF -> public feed hides all internal traces
+    off_res = await client.put(
+        "/api/v1/admin/demo-debug-mode",
+        json={"demo_debug_enabled": False},
+        headers=adm_headers,
+    )
+    assert off_res.status_code == 200
+    assert off_res.json()["public_debug_active"] is False
+
+    feed_off = await client.get("/api/v1/masters/demo-debug-feed")
+    assert feed_off.status_code == 200
+    assert feed_off.json()["enabled"] is False
+    assert feed_off.json()["recent_executions"] == []
+
+    # 4. Restore default DEMO + Debug Mode ON
+    restore = await client.put(
+        "/api/v1/admin/demo-debug-mode",
+        json={"portal_mode": "DEMO", "demo_debug_enabled": True},
+        headers=adm_headers,
+    )
+    assert restore.status_code == 200
+    assert restore.json()["public_debug_active"] is True
+
+
+
 
 

@@ -440,6 +440,12 @@ class PortalBrandingConfig(Base):
     favicon_url: Mapped[str | None] = mapped_column(Text, nullable=True)
     portal_mode: Mapped[str] = mapped_column(String(16), default="DEMO", nullable=False)
     show_demo_accounts: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    demo_debug_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    demo_debug_note: Mapped[str] = mapped_column(
+        String(300),
+        default="The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo",
+        nullable=False,
+    )
     ai_photo_check_enabled: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     ai_photo_strict_block: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     ai_photo_provider: Mapped[str] = mapped_column(String(30), default="AUTO", nullable=False)

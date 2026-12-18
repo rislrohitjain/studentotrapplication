@@ -1,6 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { firstValueFrom } from 'rxjs';
 
@@ -12,6 +12,9 @@ export interface PortalBranding {
   favicon_url: string;
   portal_mode: 'DEMO' | 'REAL';
   show_demo_accounts: boolean;
+  demo_debug_enabled?: boolean;
+  public_debug_active?: boolean;
+  demo_debug_note?: string;
   ai_photo_check_enabled?: boolean;
   ai_photo_strict_block?: boolean;
   ai_photo_provider?: string;
@@ -33,11 +36,20 @@ export class BrandingService {
     favicon_url: 'favicon.svg',
     portal_mode: 'DEMO',
     show_demo_accounts: true,
+    demo_debug_enabled: true,
+    public_debug_active: true,
+    demo_debug_note:
+      'The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo',
     ai_photo_check_enabled: true,
     ai_photo_strict_block: false,
     ai_photo_provider: 'AUTO',
     running_year: 2027,
     academic_year: '2027-2028',
+  });
+
+  readonly isDemoDebugActive = computed(() => {
+    const b = this.branding();
+    return b.portal_mode === 'DEMO' && (b.demo_debug_enabled ?? true) && (b.public_debug_active ?? true);
   });
 
   async loadBranding(): Promise<void> {

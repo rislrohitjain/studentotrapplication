@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import time
 import uuid
 from typing import Any, TypedDict
 
@@ -7,6 +8,7 @@ from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 
 from app.core.redis_client import publish_workflow_event
+from app.services.observability import record_live_execution_step
 
 
 class OTRWorkflowState(TypedDict, total=False):
@@ -114,6 +116,7 @@ async def run_otr_langgraph(
         "confidence": confidence,
         "step_history": [],
     }
+    t0 = time.perf_counter()
     final_state: OTRWorkflowState = initial
     async for event in otr_graph.astream(initial, config=config, stream_mode="values"):
         final_state = event
@@ -127,4 +130,22 @@ async def run_otr_langgraph(
                 "confidence": event.get("confidence", confidence),
             },
         )
+    record_live_execution_step(
+        category="LANGGRAPH",
+        title=f"LangGraph OTR Pipeline ({domicile_type})",
+        method="STATE_GRAPH",
+        path=f"langgraph://otr/{tid}",
+        status_code=200,
+        latency_ms=round((time.perf_counter() - t0) * 1000, 2),
+        code_ref="backend/app/agents/langgraph_flow.py :: run_otr_langgraph()",
+        layers=final_state.get("step_history", []),
+        langgraph_node=" -> ".join(final_state.get("step_history", [])),
+        summary={
+            "thread_id": tid,
+            "domicile_type": domicile_type,
+            "status": final_state.get("status", "READY_FOR_EDIT"),
+            "confidence": final_state.get("confidence", confidence),
+        },
+        snippet="async for event in otr_graph.astream(initial, config=config):\n    await publish_workflow_event(tid, event)",
+    )
     return final_state

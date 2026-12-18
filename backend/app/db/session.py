@@ -146,6 +146,16 @@ async def init_db_schema() -> None:
                 await conn.execute(
                     text("ALTER TABLE portal_branding_configs ADD COLUMN apply_ai_button_label VARCHAR(80) NOT NULL DEFAULT 'Apply with AI'")
                 )
+            if "demo_debug_enabled" not in bcols:
+                await conn.execute(
+                    text("ALTER TABLE portal_branding_configs ADD COLUMN demo_debug_enabled BOOLEAN NOT NULL DEFAULT 1")
+                )
+            if "demo_debug_note" not in bcols:
+                await conn.execute(
+                    text(
+                        "ALTER TABLE portal_branding_configs ADD COLUMN demo_debug_note VARCHAR(300) NOT NULL DEFAULT 'The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo'"
+                    )
+                )
             res = await conn.execute(text("PRAGMA table_info(applications)"))
             acols = {row[1] for row in res.fetchall()}
             if "submission_mode" not in acols:
@@ -155,6 +165,14 @@ async def init_db_schema() -> None:
         else:
             await conn.execute(
                 text("ALTER TABLE portal_branding_configs ADD COLUMN IF NOT EXISTS apply_ai_button_label VARCHAR(80) NOT NULL DEFAULT 'Apply with AI'")
+            )
+            await conn.execute(
+                text("ALTER TABLE portal_branding_configs ADD COLUMN IF NOT EXISTS demo_debug_enabled BOOLEAN NOT NULL DEFAULT TRUE")
+            )
+            await conn.execute(
+                text(
+                    "ALTER TABLE portal_branding_configs ADD COLUMN IF NOT EXISTS demo_debug_note VARCHAR(300) NOT NULL DEFAULT 'The main purpose of below is showing the power and flow and time etc. things as Sr. Software Developer to clients for demo'"
+                )
             )
             await conn.execute(
                 text("ALTER TABLE applications ADD COLUMN IF NOT EXISTS submission_mode VARCHAR(8) NOT NULL DEFAULT 'SELF'")
